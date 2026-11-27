@@ -46,6 +46,20 @@ class Candidato_avance_model extends CI_Model
 
     public function registrarPreEmpleadoConDomicilio($data, $pais)
     {
+
+        // Proteger los datos sensibles antes de iniciar la transaccion.
+        $this->load->library('empleado_field_encryption');
+
+        foreach (['rfc', 'curp', 'nss'] as $campo) {
+            if (array_key_exists($campo, $data)) {
+                $data[$campo] = Empleado_field_encryption::encrypt(
+                    $data[$campo] === null
+                        ? null
+                        : (string) $data[$campo]
+                );
+            }
+        }
+
         // Iniciar transacción
         $this->db->trans_start();
 
@@ -75,7 +89,17 @@ class Candidato_avance_model extends CI_Model
     {
         $portal = $this->session->userdata('idPortal');
         $this->db
-            ->select("*")
+            ->select([
+                'id',
+                'id_cliente',
+                'id_usuario',
+                'nombre',
+                'paterno',
+                'materno',
+                'creacion',
+                'correo',
+                'telefono',
+            ])
             ->from("empleados")
             ->where('status', 3)
             ->where('eliminado', 0)

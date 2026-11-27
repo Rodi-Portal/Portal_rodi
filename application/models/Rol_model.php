@@ -18,6 +18,27 @@ class Rol_model extends CI_Model{
     }
   }
 
+    public function getIdsClientesAutorizados(
+        int $idUsuario,
+        int $idPortal
+    ): array {
+        if ($idUsuario <= 0 || $idPortal <= 0) {
+            return [];
+        }
+
+        $rows = $this->db
+            ->distinct()
+            ->select('C.id')
+            ->from('cliente AS C')
+            ->join('usuario_permiso AS UP', 'UP.id_cliente = C.id')
+            ->where('UP.id_usuario', $idUsuario)
+            ->where('C.id_portal', $idPortal)
+            ->get()
+            ->result_array();
+
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
    public function getClientesByUsuario($id_usuario)
     {
         return $this->db

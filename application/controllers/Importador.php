@@ -9,6 +9,8 @@ class Importador extends CI_Controller
     public function __construct()
     {
         parent::__construct();
+
+        $this->load->library('empleado_field_encryption');
         date_default_timezone_set('America/Mexico_City');
         // $this->load->database(); // si no está en autoload
     }
@@ -299,6 +301,23 @@ class Importador extends CI_Controller
 // ======================================================================
 
             // Transacción por fila
+            // Preparar datos sensibles antes de iniciar la transaccion.
+            $datos_empleado_cifrados = [];
+
+            try {
+                foreach (['rfc', 'curp', 'nss'] as $campo) {
+                    $valor = $get($r, $MAP_EMPLE[$campo]);
+
+                    $datos_empleado_cifrados[$campo] =
+                        Empleado_field_encryption::encrypt(
+                            $valor === null ? null : (string) $valor
+                        );
+                }
+            } catch (\Throwable $e) {
+                $errores[] = "Fila $i: error al proteger los datos del empleado";
+                continue;
+            }
+
             $this->db->trans_start();
 
             $ok_b = $this->db->insert('bolsa_trabajo', $data_bolsa);
@@ -342,9 +361,9 @@ class Importador extends CI_Controller
                 'correo'                => $correo_emp,
                 'departamento'          => $dep_emp,
                 'puesto'                => $pto_emp,
-                'rfc'                   => $rfc_emp,
-                'nss'                   => $nss_emp,
-                'curp'                  => $curp_emp,
+                'rfc'                   => $datos_empleado_cifrados['rfc'],
+                'nss'                   => $datos_empleado_cifrados['nss'],
+                'curp'                  => $datos_empleado_cifrados['curp'],
                 'foto'                  => $foto_emp,
                 'fecha_nacimiento'      => $fnac_emp, // DATE
                 'id_bolsa'              => $id_bolsa, // vínculo

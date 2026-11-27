@@ -2268,9 +2268,73 @@ class Cliente_General extends Custom_Controller
     }
     public function getEmpleadosInternos($id)
     {
+        $this->output
+            ->set_content_type('application/json')
+            ->set_header('Cache-Control: no-store');
 
-        $data = $this->candidato_avance_model->getAllEmpleados($id); // Obtiene los datos
-        echo json_encode(["data" => $data]);                         // Retorna JSON compatible con DataTables
+        $tipo = (int) $this->session->userdata('tipo');
+        $idUsuario = (int) $this->session->userdata('id');
+        $idPortal = (int) $this->session->userdata('idPortal');
+
+        $id = filter_var(
+            $id,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 0]]
+        );
+
+        if ($id === false) {
+            return $this->output
+                ->set_status_header(400)
+                ->set_output(json_encode([
+                    'data' => [],
+                    'error' => 'Sucursal invalida.',
+                ]));
+        }
+
+        $autorizado = false;
+
+        if ($idUsuario > 0 && $idPortal > 0) {
+            if ($tipo === 1) {
+                if ($id === 0) {
+                    // Conservar el comportamiento de preempleo sin sucursal.
+                    $autorizado = true;
+                } else {
+                    $this->load->model('rol_model');
+
+                    $clientesPermitidos =
+                        $this->rol_model->getIdsClientesAutorizados(
+                            $idUsuario,
+                            $idPortal
+                        );
+
+                    $autorizado = in_array(
+                        $id,
+                        $clientesPermitidos,
+                        true
+                    );
+                }
+            } elseif ($tipo === 2) {
+                $idCliente = (int) $this->session->userdata('idcliente');
+
+                $autorizado = $idCliente > 0
+                    && $idCliente === $id;
+            }
+        }
+
+        if (! $autorizado) {
+            return $this->output
+                ->set_status_header(403)
+                ->set_output(json_encode([
+                    'data' => [],
+                    'error' => 'Acceso no autorizado.',
+                ]));
+        }
+
+        $data = $this->candidato_avance_model->getAllEmpleados($id);
+
+        return $this->output->set_output(json_encode([
+            'data' => $data ?: [],
+        ]));
     }
 
 }

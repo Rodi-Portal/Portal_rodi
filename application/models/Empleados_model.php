@@ -120,10 +120,91 @@ class Empleados_model extends CI_Model
      *  - documentos:     array de filas en document_empleado
      *  - examenes:       array de filas en exams_empleado
      */
-    public function findFullPre(int $id): ?array
-    {
-        $base = $this->db->from('empleados')
+    public function findFullPre(
+        int $id,
+        int $idPortal,
+        array $clientesPermitidos,
+        bool $permitirSinSucursal
+    ): ?array {
+        if ($id <= 0 || $idPortal <= 0) {
+            return null;
+        }
+
+        $clientesPermitidos = array_values(array_unique(
+            array_filter(
+                array_map('intval', $clientesPermitidos),
+                static fn ($idCliente) => $idCliente > 0
+            )
+        ));
+
+        if (empty($clientesPermitidos) && ! $permitirSinSucursal) {
+            return null;
+        }
+
+        $this->db->select([
+            'id',
+            'creacion',
+            'edicion',
+            'id_portal',
+            'id_cliente',
+            'id_usuario',
+            'id_empleado',
+            'id_domicilio_empleado',
+            'nombre',
+            'paterno',
+            'materno',
+            'telefono',
+            'correo',
+            'departamento',
+            'id_departamento',
+            'puesto',
+            'id_puesto',
+            'rfc',
+            'nss',
+            'curp',
+            'foto',
+            'fecha_nacimiento',
+            'fecha_ingreso',
+            'fecha_salida',
+            'id_bolsa',
+            'status',
+            'eliminado',
+        ])
+            ->from('empleados')
             ->where('id', $id)
+            ->where('id_portal', $idPortal);
+
+        if ($permitirSinSucursal) {
+            $this->db->group_start();
+
+            if (! empty($clientesPermitidos)) {
+                $this->db->where_in(
+                    'id_cliente',
+                    $clientesPermitidos
+                );
+
+                $this->db->or_where(
+                    'id_cliente IS NULL',
+                    null,
+                    false
+                );
+            } else {
+                $this->db->where(
+                    'id_cliente IS NULL',
+                    null,
+                    false
+                );
+            }
+
+            $this->db->group_end();
+        } else {
+            $this->db->where_in(
+                'id_cliente',
+                $clientesPermitidos
+            );
+        }
+
+        $base = $this->db
             ->limit(1)
             ->get()
             ->row_array();
@@ -132,11 +213,33 @@ class Empleados_model extends CI_Model
             return null;
         }
 
+        $this->load->library('empleado_field_encryption');
+
+        // Descifrar solamente despues de validar el alcance.
+        foreach (['rfc', 'curp', 'nss'] as $campo) {
+            $base[$campo] = Empleado_field_encryption::decrypt(
+                $base[$campo] === null
+                    ? null
+                    : (string) $base[$campo]
+            );
+        }
+
         $campos_extra = $this->db->from('empleado_campos_extra')
             ->where('id_empleado', $id)
             ->order_by('id', 'desc')
             ->get()
             ->result_array();
+
+        foreach ($campos_extra as &$campo_extra) {
+            if (isset($campo_extra['valor'])) {
+                $campo_extra['valor'] =
+                    Empleado_field_encryption::decrypt(
+                        (string) $campo_extra['valor']
+                    );
+            }
+        }
+
+        unset($campo_extra);
 
         $documentos = $this->db->from('documents_empleado')
             ->where('employee_id', $id)

@@ -495,19 +495,92 @@ class Empleados extends CI_Controller
     /*Consultas  para  obtener Datos Pre Empleo Interni */
     public function getPreEmpleados($id)
     {
-        // Ejemplo: consulta en otra tabla (pre_empleados)
+        $this->output
+            ->set_content_type('application/json', 'utf-8')
+            ->set_header('Cache-Control: no-store');
+
         $id = (int) $id;
+
         if ($id <= 0) {
             return $this->output->set_status_header(400)
-                ->set_output(json_encode(['ok' => false, 'error' => 'ID inválido']));
+                ->set_output(json_encode([
+                    'ok' => false,
+                    'error' => 'ID invalido',
+                ]));
         }
 
-        // (opcional) valida permisos/sesión antes de consultar…
+        $tipo = (int) $this->session->userdata('tipo');
+        $idUsuario = (int) $this->session->userdata('id');
+        $idPortal = (int) $this->session->userdata('idPortal');
 
-        $data = $this->empleados_model->findFullPre($id);
+        $clientesPermitidos = [];
+        $permitirSinSucursal = false;
+
+        if (
+            $idUsuario <= 0
+            || $idPortal <= 0
+            || ! in_array($tipo, [1, 2], true)
+        ) {
+            return $this->output->set_status_header(403)
+                ->set_output(json_encode([
+                    'ok' => false,
+                    'error' => 'Acceso no autorizado',
+                ]));
+        }
+
+        try {
+            if ($tipo === 1) {
+                $this->load->model('rol_model');
+
+                $clientesPermitidos =
+                    $this->rol_model->getIdsClientesAutorizados(
+                        $idUsuario,
+                        $idPortal
+                    );
+
+                // Conservar comportamiento de preempleo sin sucursal.
+                $permitirSinSucursal = true;
+
+            } elseif ($tipo === 2) {
+                $idCliente = (int) $this->session->userdata('idcliente');
+
+                if ($idCliente <= 0) {
+                    return $this->output->set_status_header(403)
+                        ->set_output(json_encode([
+                            'ok' => false,
+                            'error' => 'Acceso no autorizado',
+                        ]));
+                }
+
+                $clientesPermitidos = [$idCliente];
+            }
+
+            $data = $this->empleados_model->findFullPre(
+                $id,
+                $idPortal,
+                $clientesPermitidos,
+                $permitirSinSucursal
+            );
+
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'Error al consultar informacion protegida de empleado.'
+            );
+
+            return $this->output->set_status_header(500)
+                ->set_output(json_encode([
+                    'ok' => false,
+                    'error' => 'No fue posible consultar la informacion',
+                ]));
+        }
+
         if (! $data) {
             return $this->output->set_status_header(404)
-                ->set_output(json_encode(['ok' => false, 'error' => 'No encontrado']));
+                ->set_output(json_encode([
+                    'ok' => false,
+                    'error' => 'No encontrado',
+                ]));
         }
 
         return $this->output->set_output(json_encode([
@@ -515,7 +588,6 @@ class Empleados extends CI_Controller
             'id'   => $id,
             'data' => $data,
         ]));
-
     }
 
 }

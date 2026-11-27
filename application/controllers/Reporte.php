@@ -2060,6 +2060,40 @@ class Reporte extends CI_Controller
     }
     public function exportar_excel()
     {
+
+        $this->load->library('empleado_field_encryption');
+        $this->load->model('rol_model');
+
+        $tipo = (int) $this->session->userdata('tipo');
+        $idUsuario = (int) $this->session->userdata('id');
+        $idPortal = (int) $this->session->userdata('idPortal');
+
+        $clientesPermitidos = [];
+
+        if ($idUsuario <= 0 || $idPortal <= 0) {
+            show_error('Acceso no autorizado.', 403);
+            return;
+        }
+
+        if ($tipo === 1) {
+            $clientesPermitidos =
+                $this->rol_model->getIdsClientesAutorizados(
+                    $idUsuario,
+                    $idPortal
+                );
+        } elseif ($tipo === 2) {
+            $idCliente = (int) $this->session->userdata('idcliente');
+
+            if ($idCliente > 0) {
+                $clientesPermitidos = [$idCliente];
+            }
+        }
+
+        if (empty($clientesPermitidos)) {
+            show_error('No tiene sucursales autorizadas.', 403);
+            return;
+        }
+
         $portal = $this->session->userdata('idPortal');
         $this->load->database();
 
@@ -2089,10 +2123,30 @@ class Reporte extends CI_Controller
         $this->db->where('empleados.status', 1);
         $this->db->where('empleados.eliminado', 0);
 
-        if ($sucursal) {
-            $this->db->where('empleados.id_cliente', $sucursal);
+        $this->db->where('empleados.id_portal', $idPortal);
+
+        if ($sucursal !== null && $sucursal !== '' && $sucursal !== '0' && $sucursal !== 0) {
+            $sucursalId = filter_var(
+                $sucursal,
+                FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 1]]
+            );
+
+            if (
+                $sucursalId === false
+                || ! in_array($sucursalId, $clientesPermitidos, true)
+            ) {
+                $this->db->reset_query();
+                show_error('Sucursal no autorizada.', 403);
+                return;
+            }
+
+            $this->db->where('empleados.id_cliente', $sucursalId);
         } else {
-            $this->db->where('empleados.id_portal', $portal);
+            $this->db->where_in(
+                'empleados.id_cliente',
+                $clientesPermitidos
+            );
         }
 
         if ($fecha_inicio && $fecha_fin) {
@@ -2119,6 +2173,26 @@ class Reporte extends CI_Controller
         $empleados = $query->result_array();
 
         foreach ($empleados as &$empleado) {
+
+            foreach (['RFC', 'CURP', 'NSS'] as $campo_sensible) {
+                try {
+                    $empleado[$campo_sensible] =
+                        Empleado_field_encryption::decrypt(
+                            $empleado[$campo_sensible] === null
+                                ? null
+                                : (string) $empleado[$campo_sensible]
+                        );
+                } catch (\Throwable $e) {
+                    log_message(
+                        'error',
+                        'Error al descifrar datos para reporte de empleados.'
+                    );
+
+                    show_error('No fue posible generar el reporte.', 500);
+                    return;
+                }
+            }
+
             $id = $empleado['id'];
 
             // Campos extra
@@ -2129,7 +2203,27 @@ class Reporte extends CI_Controller
                 ->get()
                 ->result_array();
             foreach ($campos_extra as $campo) {
-                $empleado[$campo['nombre']] = $campo['valor'];
+                // Evitar sobrescribir columnas originales del reporte.
+                if (array_key_exists($campo['nombre'], $empleado)) {
+                    continue;
+                }
+
+                try {
+                    $empleado[$campo['nombre']] =
+                        Empleado_field_encryption::decrypt(
+                            $campo['valor'] === null
+                                ? null
+                                : (string) $campo['valor']
+                        );
+                } catch (\Throwable $e) {
+                    log_message(
+                        'error',
+                        'Error al descifrar campos extras para reporte.'
+                    );
+
+                    show_error('No fue posible generar el reporte.', 500);
+                    return;
+                }
             }
             if (in_array('domicilios_empleados', $campos) && ! empty($empleado['id_domicilio_empleado'])) {
                 $domicilio = $this->db
@@ -2317,6 +2411,40 @@ class Reporte extends CI_Controller
     }
     public function exportar_excel_ex()
     {
+
+        $this->load->library('empleado_field_encryption');
+        $this->load->model('rol_model');
+
+        $tipo = (int) $this->session->userdata('tipo');
+        $idUsuario = (int) $this->session->userdata('id');
+        $idPortal = (int) $this->session->userdata('idPortal');
+
+        $clientesPermitidos = [];
+
+        if ($idUsuario <= 0 || $idPortal <= 0) {
+            show_error('Acceso no autorizado.', 403);
+            return;
+        }
+
+        if ($tipo === 1) {
+            $clientesPermitidos =
+                $this->rol_model->getIdsClientesAutorizados(
+                    $idUsuario,
+                    $idPortal
+                );
+        } elseif ($tipo === 2) {
+            $idCliente = (int) $this->session->userdata('idcliente');
+
+            if ($idCliente > 0) {
+                $clientesPermitidos = [$idCliente];
+            }
+        }
+
+        if (empty($clientesPermitidos)) {
+            show_error('No tiene sucursales autorizadas.', 403);
+            return;
+        }
+
         $portal = $this->session->userdata('idPortal');
         $this->load->database();
 
@@ -2349,10 +2477,30 @@ class Reporte extends CI_Controller
         $this->db->where('empleados.eliminado', 0);
         $this->db->where('empleados.fecha_salida IS NOT NULL', null, false);
 
-        if ($sucursal) {
-            $this->db->where('empleados.id_cliente', $sucursal);
+        $this->db->where('empleados.id_portal', $idPortal);
+
+        if ($sucursal !== null && $sucursal !== '' && $sucursal !== '0' && $sucursal !== 0) {
+            $sucursalId = filter_var(
+                $sucursal,
+                FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 1]]
+            );
+
+            if (
+                $sucursalId === false
+                || ! in_array($sucursalId, $clientesPermitidos, true)
+            ) {
+                $this->db->reset_query();
+                show_error('Sucursal no autorizada.', 403);
+                return;
+            }
+
+            $this->db->where('empleados.id_cliente', $sucursalId);
         } else {
-            $this->db->where('empleados.id_portal', $portal);
+            $this->db->where_in(
+                'empleados.id_cliente',
+                $clientesPermitidos
+            );
         }
 
         if ($fecha_inicio && $fecha_fin) {
@@ -2374,6 +2522,26 @@ class Reporte extends CI_Controller
         $empleados = $query->result_array();
 
         foreach ($empleados as &$empleado) {
+
+            foreach (['RFC', 'CURP', 'NSS'] as $campo_sensible) {
+                try {
+                    $empleado[$campo_sensible] =
+                        Empleado_field_encryption::decrypt(
+                            $empleado[$campo_sensible] === null
+                                ? null
+                                : (string) $empleado[$campo_sensible]
+                        );
+                } catch (\Throwable $e) {
+                    log_message(
+                        'error',
+                        'Error al descifrar datos para reporte de empleados.'
+                    );
+
+                    show_error('No fue posible generar el reporte.', 500);
+                    return;
+                }
+            }
+
             $id = $empleado['id'];
 
             // Campos extra
@@ -2385,7 +2553,27 @@ class Reporte extends CI_Controller
                 ->result_array();
 
             foreach ($campos_extra as $campo) {
-                $empleado[$campo['nombre']] = $campo['valor'];
+                // Evitar sobrescribir columnas originales del reporte.
+                if (array_key_exists($campo['nombre'], $empleado)) {
+                    continue;
+                }
+
+                try {
+                    $empleado[$campo['nombre']] =
+                        Empleado_field_encryption::decrypt(
+                            $campo['valor'] === null
+                                ? null
+                                : (string) $campo['valor']
+                        );
+                } catch (\Throwable $e) {
+                    log_message(
+                        'error',
+                        'Error al descifrar campos extras para reporte.'
+                    );
+
+                    show_error('No fue posible generar el reporte.', 500);
+                    return;
+                }
             }
 
             if (in_array('domicilios_empleados', $campos) && ! empty($empleado['id_domicilio_empleado'])) {
