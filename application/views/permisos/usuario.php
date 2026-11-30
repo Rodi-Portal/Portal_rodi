@@ -63,8 +63,8 @@ if (! function_exists('ts_section_label')) {
       <?php if ((int)($stats['total'] ?? 0) > 0): ?>
         <div class="alert alert-success py-2">
           <strong><?php echo $this->lang->line('perm_prev_config'); ?>:</strong>
-          <span class="ml-2 badge badge-success">ALLOW: <?php echo (int)$stats['allow']; ?></span>
-          <span class="ml-2 badge badge-danger">DENY: <?php echo (int)$stats['deny']; ?></span>
+          <span class="ml-2 badge badge-success"><?php echo html_escape($this->lang->line('perm_allow')); ?>: <?php echo (int)$stats['allow']; ?></span>
+          <span class="ml-2 badge badge-danger"><?php echo html_escape($this->lang->line('perm_deny')); ?>: <?php echo (int)$stats['deny']; ?></span>
         </div>
       <?php else: ?>
         <div class="alert alert-info py-2">
@@ -142,6 +142,10 @@ if (! function_exists('ts_section_label')) {
                         $key  = $r['key'];
                         $sens = (int)$r['is_sensitive'] === 1;
                         $act  = $r['action'];
+                        $actKey = 'perm_action_' . str_replace(['.','-'], '_', $act);
+                        $actLbl = $this->lang->line($actKey) ?: $act;
+                        $rowModKey = 'perm_module_' . str_replace(['.','-'], '_', $r['module']);
+                        $rowModLbl = $this->lang->line($rowModKey) ?: $r['module'];
                         $eff  = $r['effect'];
 
                         $keyEnc = rtrim(strtr(base64_encode($key), '+/', '-_'), '=');
@@ -165,7 +169,7 @@ if (! function_exists('ts_section_label')) {
                               </div>
 
                               <div class="perm-meta mt-1">
-                                <span class="badge badge-soft"><?php echo html_escape($r['module']); ?></span>
+                                <span class="badge badge-soft"><?php echo html_escape($rowModLbl); ?></span>
                                 <span class="mx-1">›</span>
                                 <span class="badge badge-soft"><?php echo html_escape($secLbl); ?></span>
 
@@ -182,7 +186,7 @@ if (! function_exists('ts_section_label')) {
                         </td>
 
                         <td>
-                          <span class="badge badge-primary"><?php echo html_escape($act); ?></span>
+                          <span class="badge badge-primary" title="<?php echo html_escape($act); ?>"><?php echo html_escape($actLbl); ?></span>
                         </td>
 
                         <td>
@@ -284,11 +288,11 @@ $(document).off('click', '.copy-key').on('click', '.copy-key', function() {
       timer: 1200,
       showConfirmButton: false,
       icon: 'success',
-      title: 'Clave copiada'
+      title: <?php echo json_encode($this->lang->line('perm_key_copied'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
     });
   } else if ($.fn.tooltip) {
-    $(this).attr('data-original-title', '¡Copiada!').tooltip('show');
-    setTimeout(() => $(this).tooltip('hide').attr('data-original-title', 'Copiar clave'), 900);
+    $(this).attr('data-original-title', <?php echo json_encode($this->lang->line('perm_copied'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>).tooltip('show');
+    setTimeout(() => $(this).tooltip('hide').attr('data-original-title', <?php echo json_encode($this->lang->line('perm_copy_key'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>), 900);
   }
 });
 
@@ -316,11 +320,12 @@ function marcarFilaModal(section, effect) {
 
   $('#modSelector').on('change', function() {
     var mod = $(this).val() || '';
+    var modLabel = $(this).find(':selected').text().trim() || formatModLabel(mod);
     var url = baseUrl + 'permisos/usuario/' + userId + '?module=' + encodeURIComponent(mod) + '&partial=1';
     $('#modalPermisos .modal-body').load(url, function() {
       // Actualiza el título del modal
       $('#modalPermisos .modal-title')
-        .text('Permisos del usuario #' + userId + ' · ' + formatModLabel(mod));
+        .text(<?php echo json_encode($this->lang->line('perm_modal_title'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?> + userId + ' · ' + modLabel);
 
       // Re-inicializa tooltips si usas Bootstrap tooltip
       if ($.fn.tooltip) {
@@ -368,7 +373,7 @@ $(document).off('click', '#btnGuardarPermisos').on('click', '#btnGuardarPermisos
     }
   });
 
-  $btn.prop('disabled', true).text('Guardando...');
+  $btn.prop('disabled', true).text(<?php echo json_encode($this->lang->line('perm_saving'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
 
   $.ajax({
     url: (window.BASE_URL || '<?php echo base_url(); ?>') + 'permisos/guardar',
@@ -381,10 +386,10 @@ $(document).off('click', '#btnGuardarPermisos').on('click', '#btnGuardarPermisos
     success: function(res) {
       $('.loader').fadeOut();
       if (!res || res.ok !== true) {
-        Swal.fire('Atención', (res && res.msg) ? res.msg : 'No se pudieron guardar los permisos.', 'warning');
+        Swal.fire(<?php echo json_encode($this->lang->line('perm_attention'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, (res && res.msg) ? res.msg : <?php echo json_encode($this->lang->line('perm_error_saving'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, 'warning');
         return;
       }
-      Swal.fire('Listo', res.msg || 'Permisos guardados correctamente.', 'success');
+      Swal.fire(<?php echo json_encode($this->lang->line('perm_done'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, res.msg || <?php echo json_encode($this->lang->line('perm_saved_ok'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, 'success');
 
       // 2️⃣ Recarga el mismo parcial para reflejar cambios
       const userId = <?php echo (int) $user_id ?>;
@@ -417,10 +422,10 @@ $(document).off('click', '#btnGuardarPermisos').on('click', '#btnGuardarPermisos
     },
     error: function() {
       $('.loader').fadeOut();
-      Swal.fire('Error', 'Ocurrió un error al guardar.', 'error');
+      Swal.fire(<?php echo json_encode($this->lang->line('perm_error_title'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, <?php echo json_encode($this->lang->line('perm_save_error'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, 'error');
     },
     complete: function() {
-      $btn.prop('disabled', false).text('Guardar cambios');
+      $btn.prop('disabled', false).text(<?php echo json_encode($this->lang->line('perm_save_changes'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
     }
   });
 });
