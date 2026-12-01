@@ -86,6 +86,9 @@ class Cat_portales_model extends CI_Model
       P.id AS idPortal,
       P.cons AS constancia,
       P.nombre,
+      P.country_code,
+      P.id_paquete,
+      (SELECT COUNT(*) FROM empleados E WHERE E.id_portal = P.id) AS total_empleados,
       P.status,
       P.descripcion,
       P.creacion,
@@ -288,7 +291,8 @@ class Cat_portales_model extends CI_Model
         }
     }
 
-    public function editPortal($idPortal, $portal, $datosFacturacion = null, $datosDomicilios = null) {
+    public function editPortal($idPortal, $portal, $datosFacturacion = null, $datosDomicilios = null, &$errorEdicion = null) {
+        $errorEdicion = null;
         try {
 
             // Iniciar transacción
@@ -302,7 +306,7 @@ class Cat_portales_model extends CI_Model
             * No dependemos de que $portal traiga estos IDs.
             */
             $portalActual = $this->db
-                ->select('id_domicilios, id_datos_facturacion')
+                ->select('id_domicilios, id_datos_facturacion, country_code')
                 ->from('portal')
                 ->where('id', $idPortal)
                 ->get()
@@ -312,6 +316,25 @@ class Cat_portales_model extends CI_Model
                 throw new Exception(
                     'No se encontró el portal con ID: ' . $idPortal
                 );
+            }
+
+            // No convertir datos existentes al cambiar de region.
+            if (is_array($portal) && array_key_exists('country_code', $portal)) {
+                if (!in_array($portal['country_code'], ['MX', 'US'], true)) {
+                    $errorEdicion = 'Pais de operacion no valido.';
+                    throw new Exception($errorEdicion);
+                }
+
+                if ($portal['country_code'] !== $portalActual['country_code']) {
+                    $totalEmpleados = $this->db
+                        ->where('id_portal', (int) $idPortal)
+                        ->count_all_results('empleados');
+
+                    if ($totalEmpleados > 0) {
+                        $errorEdicion = 'No se puede cambiar el pais de un portal con empleados registrados.';
+                        throw new Exception($errorEdicion);
+                    }
+                }
             }
 
 
@@ -674,6 +697,29 @@ class Cat_portales_model extends CI_Model
         } else {
             return 0; // La actualización no afectó ninguna fila
         }
+    }
+
+    public function getCountryCode(): ?string
+    {
+        $idPortal = (int) $this->session->userdata('idPortal');
+
+        if ($idPortal <= 0) {
+            return null;
+        }
+
+        $portal = $this->db
+            ->select('country_code')
+            ->from('portal')
+            ->where('id', $idPortal)
+            ->where('status', 1)
+            ->get()
+            ->row_array();
+
+        $country = $portal['country_code'] ?? null;
+
+        return in_array($country, ['MX', 'US'], true)
+            ? $country
+            : null;
     }
 
     public function getModulos()

@@ -32,6 +32,18 @@
         <h5 class="text-center" id="titulo_paso"></h5>
         <form id="formPaso1">
           <div class="row">
+            <div class="col-md-12">
+              <label for="country_code">País de operación *</label>
+              <select class="form-control" id="country_code" name="country_code"
+                data-field="País de operación" data-required="required" required>
+                <option value="MX" selected>México (MX)</option>
+                <option value="US">Estados Unidos (US)</option>
+              </select>
+              <small class="form-text text-muted">Independiente del país del domicilio.</small>
+              <br>
+            </div>
+          </div>
+          <div class="row">
             <div class="col-md-7">
 
               <label for="nombre">Nombre del Portal *</label>
@@ -276,6 +288,20 @@
         </div>
         <h5 class="text-center" id="titulo_paso"></h5>
         <form id="formEditar">
+          <div class="row">
+            <div class="col-md-12">
+              <label for="country_code_edit">País de operación *</label>
+              <select class="form-control" id="country_code_edit" name="country_code_edit"
+                data-field="País de operación" data-required="required" required>
+                <option value="" disabled selected>Selecciona</option>
+                <option value="MX">México (MX)</option>
+                <option value="US">Estados Unidos (US)</option>
+              </select>
+              <small id="country_code_edit_help" class="form-text text-muted"></small>
+              <small class="form-text text-muted">Independiente del país del domicilio.</small>
+              <br>
+            </div>
+          </div>
           <div class="row">
             <div class="col-md-7">
               <label for="nombre">Nombre del Portal *</label>
@@ -694,6 +720,7 @@ $(document).ready(function() {
 
   function resetModal() {
     $("#newPortal input, #newPortal select").val("");
+    $("#newPortal #country_code").val("MX");
     $("#newPortal #msj_error").css('display', 'none');
     $("#idSubcliente").val("");
     $("#newPortal #titulo_paso").text('Informacíon Cliente');

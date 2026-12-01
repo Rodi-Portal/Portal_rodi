@@ -22,8 +22,35 @@ class Cat_Portales extends CI_Controller
 
      */
 
+    private function requirePortalAdministration()
+    {
+        if ((int) $this->session->userdata('idPortal') !== 1
+            || (int) $this->session->userdata('idrol') !== 1) {
+            show_error('Acceso no autorizado.', 403);
+        }
+
+        if (!function_exists('show_if_can')) {
+            log_message('error', 'No se encuentra el helper de permisos de portales.');
+            show_error('No se pudo verificar el permiso de administracion.', 403);
+        }
+
+        if (!show_if_can('admin.portales.ver', true)) {
+            show_error('Acceso no autorizado.', 403);
+        }
+    }
+
     public function setPortal()
     {
+        $this->requirePortalAdministration();
+        if ($this->input->method() !== 'post') {
+            show_error('Metodo no permitido.', 405);
+        }
+
+        $countryCode = $this->input->post('country_code');
+        if (!in_array($countryCode, ['MX', 'US'], true)) {
+            echo json_encode(['codigo' => 0, 'msg' => 'Seleccione un pais de operacion valido.']);
+            return;
+        }
 
         $idPortal = $this->input->post('idPortal');
 
@@ -107,6 +134,7 @@ class Cat_Portales extends CI_Controller
                 'id_usuario'           => $id_usuario,
                 'id_paquete'           => $this->input->post('paquete'),
                 'nombre'               => strtoupper($this->input->post('nombrePortal')),
+                'country_code'         => $countryCode,
                 'id_usuario_portal'    => null,
                 'id_domicilios'        => null,
                 'id_datos_facturacion' => null,
@@ -181,6 +209,16 @@ class Cat_Portales extends CI_Controller
 
     public function editPortal()
     {
+        $this->requirePortalAdministration();
+        if ($this->input->method() !== 'post') {
+            show_error('Metodo no permitido.', 405);
+        }
+
+        $countryCode = $this->input->post('country_code_edit');
+        if (!in_array($countryCode, ['MX', 'US'], true)) {
+            echo json_encode(['codigo' => 0, 'msg' => 'Seleccione un pais de operacion valido.']);
+            return;
+        }
 
         $idPortal = $this->input->post('idPortalE');
 
@@ -257,6 +295,7 @@ class Cat_Portales extends CI_Controller
                 'id_usuario'           => $id_usuario,
                 'id_paquete'           => $this->input->post('paquete_edit'),
                 'nombre'               => strtoupper($this->input->post('nombrePortal_edit')),
+                'country_code'         => $countryCode,
                 'id_usuario_portal'    => $this->input->post('idUsuarioPortalE'),
                 'id_domicilios'        => $this->input->post('idDomiciliosE'),
                 'id_datos_facturacion' => $this->input->post('idFacturacionE'),
@@ -281,11 +320,13 @@ class Cat_Portales extends CI_Controller
 
                 if ($hayId > 0) {
 
+                    $errorEdicion = null;
                     $resultado = $this->cat_portales_model->editPortal(
                         $idPortal,
                         $datos_portal,
                         $datos_factura,
-                        $datos_domicilios
+                        $datos_domicilios,
+                        $errorEdicion
                     );
 
                     if ($resultado) {
@@ -296,7 +337,7 @@ class Cat_Portales extends CI_Controller
                     } else {
                         $msj = [
                             'codigo' => 0,
-                            'msg'    => 'Error al actualizar el Portal.',
+                            'msg'    => $errorEdicion ?? 'Error al actualizar el Portal.',
                         ];
                     }
                     echo json_encode($msj);
@@ -322,6 +363,7 @@ class Cat_Portales extends CI_Controller
     }
     public function index()
     {
+        $this->requirePortalAdministration();
 
         $data['permisos']   = $this->usuario_model->getPermisos($this->session->userdata('id'));
         $data['submodulos'] = $this->rol_model->getMenu($this->session->userdata('idrol'));
@@ -360,6 +402,7 @@ class Cat_Portales extends CI_Controller
 
     public function getPortales()
     {
+        $this->requirePortalAdministration();
         try {
             // Obtener el total de registros (recordsTotal)
             $recordsTotal = $this->cat_portales_model->getTotal();

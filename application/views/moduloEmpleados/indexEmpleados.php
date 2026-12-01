@@ -3,6 +3,9 @@ $CI = &get_instance();
 
 // Idioma actual
 $lang = $CI->session->userdata('lang') ?: 'es';
+// Configuración regional del portal autenticado
+$CI->load->model('Cat_portales_model', 'cat_portales_model');
+$portalCountry = $CI->cat_portales_model->getCountryCode();
 
 // Versión de assets
 if (ENVIRONMENT === 'development') {
@@ -84,11 +87,12 @@ window.AUTH_BRIDGE = {
 <?php else: ?>
   <div class="seccion" id="seccion1">
     <div id="app"
-         data-your-value="<?php echo $this->session->userdata('idPortal'); ?>"
-         data-your-user-value="<?php echo $this->session->userdata('id'); ?>"
-         data-your-client-value="<?php echo $cliente_id; ?>"
-         data-your-rol-value="<?php echo $this->session->userdata('idrol'); ?>"
-         data-lang="<?php echo htmlspecialchars($lang, ENT_QUOTES, 'UTF-8'); ?>">
+        data-your-value="<?php echo $this->session->userdata('idPortal'); ?>"
+        data-your-user-value="<?php echo $this->session->userdata('id'); ?>"
+        data-your-client-value="<?php echo $cliente_id; ?>"
+        data-your-rol-value="<?php echo $this->session->userdata('idrol'); ?>"
+        data-country="<?php echo htmlspecialchars($portalCountry ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+        data-lang="<?php echo htmlspecialchars($lang, ENT_QUOTES, 'UTF-8'); ?>">
     </div>
   </div>
 <?php endif; ?>

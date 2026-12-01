@@ -126,8 +126,13 @@ $(document).ready(function() {
         bSortable: false,
         "width": "10%",
         mRender: function(data, type, full) {
+          const country = full.country_code === 'MX' ? 'MX' :
+            (full.country_code === 'US' ? 'US' : 'Sin configurar');
+
+          if (type !== 'display') return data + ' ' + country;
+
           return '<span class="badge badge-pill badge-dark">#' + full.idPortal + '</span><br><b>' + data +
-            '</b>';
+            '</b><br><span class="badge badge-secondary">' + country + '</span>';
         }
       },
 
@@ -345,6 +350,21 @@ $(document).ready(function() {
 
         // Generales
         $("#nombrePortal_edit").val(data.nombre);
+        $("#paquete_edit").val(data.id_paquete);
+
+        const country = data.country_code === 'MX' || data.country_code === 'US'
+          ? data.country_code : '';
+        const hasEmployees = Number(data.total_empleados) > 0;
+        const $country = $("#country_code_edit");
+
+        $country.find('option[value="MX"], option[value="US"]').each(function() {
+          $(this).prop('disabled', hasEmployees && this.value !== country);
+        });
+
+        $country.val(country);
+        $("#country_code_edit_help").text(hasEmployees
+          ? 'No se puede cambiar el país mientras existan empleados registrados.'
+          : 'El país se puede modificar mientras no existan empleados registrados.');
         $("#accesosEdit").val(data.usuarios_permitidos);
         // Domicilio
         $("#pais_edit").val(data.pais);

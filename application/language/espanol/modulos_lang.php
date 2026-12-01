@@ -54,7 +54,7 @@ $lang['mod_perm_error_delete']       = 'Ocurrió un error al intentar eliminar e
 
 
 // ==== MÓDULO EMPLEADOS ====
-$lang['mod_emp_title']        = 'Módulo de Empleados';
+$lang['mod_emp_title']        = 'Empleados';
 $lang['mod_emp_intro']        = 'En este módulo podrás consultar un listado de tus áreas, departamentos o sucursales/clientes. Al seleccionar uno, accederás al listado de empleados asociados y podrás gestionar sus datos y procesos de manera eficiente.';
 
 $lang['mod_emp_th_client']    = 'Sucursal/Cliente';
@@ -63,7 +63,7 @@ $lang['mod_emp_th_access']    = 'Usuarios con acceso a sucursal/cliente';
 $lang['mod_emp_th_employees'] = 'Empleados';
 $lang['mod_emp_th_actions']   = 'Acciones';
 
-$lang['mod_emp_lbl_max']      = 'Número máximo';
+$lang['mod_emp_lbl_max']      = 'Límite de empleados';
 $lang['mod_emp_lbl_active']   = 'Empleados';
 $lang['mod_emp_lbl_inactive'] = 'Exempleados';
 

@@ -55,7 +55,7 @@ $lang['mod_perm_error_delete']       = 'An error occurred while trying to remove
 
 
 // ==== EMPLOYEES MODULE ====
-$lang['mod_emp_title']        = 'Employees module';
+$lang['mod_emp_title']        = 'Employees';
 $lang['mod_emp_intro']        = 'In this module you can see a list of your business units, departments or client branches. Select one to see their employees and manage their data and processes efficiently.';
 
 $lang['mod_emp_th_client']    = 'Branch/Client';
@@ -64,7 +64,7 @@ $lang['mod_emp_th_access']    = 'Users with access';
 $lang['mod_emp_th_employees'] = 'Employees';
 $lang['mod_emp_th_actions']   = 'Actions';
 
-$lang['mod_emp_lbl_max']      = 'Maximum headcount';
+$lang['mod_emp_lbl_max']      = 'Headcount limit';
 $lang['mod_emp_lbl_active']   = 'Active employees';
 $lang['mod_emp_lbl_inactive'] = 'Former employees';
 
